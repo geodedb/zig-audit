@@ -16,10 +16,16 @@ default:
 # mutable tags. The tag each SHA corresponds to is kept as a comment.
 #   3122045afd7832332b342ca72065e4db7dde5ed4 = v1.55.8
 include:
-  # Run the complete suite on macOS to validate portable DNS entropy.
-  - component: gitlab.com/devnw/ci-catalog/zig-test-macos@402e8986ef2d220db1c2591a461ba60850c59e5b
+  - component: gitlab.devnw.com/platform/ci-catalog/mr-policy@v1.64.2
     inputs:
-      tags: [dedicated, macos, arm]
+      image: registry.devnw.com/platform/ci-catalog/signing@sha256:405efbbaeddf74d176b399ac470d574eb92e548b2d5481f0897c50c559df798c
+  - project: platform/ci-catalog
+    file: /workflow.yml
+    ref: v1.64.2
+  # Run the complete suite on macOS to validate portable DNS entropy.
+  - component: gitlab.devnw.com/platform/ci-catalog/zig-test-macos@v1.59.0
+    inputs:
+      tags: [container-build, linux, amd64]
       zig_version: "0.16.0"
       job_suffix: "-portable-deps"
       test_step: test-all
@@ -27,29 +33,29 @@ include:
       allow_failure: false
 
   # Security scanning
-  - component: gitlab.com/devnw/ci-catalog/security-gitleaks@aad997d40e358eeef7ec943f761498341c37c724  # v1.55.8
+  - component: gitlab.devnw.com/platform/ci-catalog/security-gitleaks@v1.58.0  # v1.55.8
     inputs:
       tags: ["company", "linux", "x86"]
 
   # Code quality
-  - component: gitlab.com/devnw/ci-catalog/zig-format@aad997d40e358eeef7ec943f761498341c37c724  # v1.55.8
+  - component: gitlab.devnw.com/platform/ci-catalog/zig-format@v1.58.0  # v1.55.8
     inputs:
       tags: ["company", "linux", "x86"]
 
   # SBOM
-  - component: gitlab.com/devnw/ci-catalog/sbom-generate@aad997d40e358eeef7ec943f761498341c37c724  # v1.55.8
+  - component: gitlab.devnw.com/platform/ci-catalog/sbom-generate@v1.58.0  # v1.55.8
     inputs:
       tags: ["company", "linux", "x86"]
-  - component: gitlab.com/devnw/ci-catalog/sbom-scan@aad997d40e358eeef7ec943f761498341c37c724  # v1.55.8
+  - component: gitlab.devnw.com/platform/ci-catalog/sbom-scan@v1.58.0  # v1.55.8
     inputs:
       tags: ["company", "linux", "x86"]
 
   # Release
-  - component: gitlab.com/devnw/ci-catalog/release-semantic@aad997d40e358eeef7ec943f761498341c37c724  # v1.55.8
+  - component: gitlab.devnw.com/platform/ci-catalog/release-semantic@v1.58.0  # v1.55.8
     inputs:
       tags: ["company", "linux", "x86"]
       release_auth: job_token
-  - component: gitlab.com/devnw/ci-catalog/zig-version-tag-check@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/zig-version-tag-check@v1.58.0
     inputs:
       tags: ["company", "linux", "x86"]
 
@@ -330,23 +336,6 @@ test-source-package:
     - build
   allow_failure: false
 
-workflow:
-  auto_cancel:
-    on_job_failure: all
-    on_new_commit: interruptible
-  rules:
-    - if: '$CI_COMMIT_TAG'
-      auto_cancel:
-        on_new_commit: none
-    # SRE-194: validation pipelines fail fast on the first blocking job failure;
-    # these rules admit only what the next rule already admits.
-    # Handwritten jobs run on branches; suppress partial duplicate MR pipelines.
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
-      auto_cancel:
-        on_job_failure: all
-    - when: always
 
 zig-test-macos-portable-deps-0.16.0:
   needs: []
