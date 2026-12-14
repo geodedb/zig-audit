@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-14
+
+### Changed
+
+- Converge dns v0.1.30 and otel v0.1.31 for SONNY-6477.
+
 ## [0.1.25] - 2026-11-17
 
 ### Changed
